@@ -1,0 +1,29 @@
+name: Check minigraph retirement
+description: Compare Git snapshots using trusted tools and read-only source analysis.
+inputs:
+  repository:
+    description: Path to the target checkout containing the PR or merge-group snapshot.
+    required: false
+    default: .
+runs:
+  using: composite
+  steps:
+    - name: Check repository and submodule snapshots
+      shell: bash
+      env:
+        CHECKER_ROOT: ${{ github.action_path }}/../../..
+        SCAN_REPO: ${{ inputs.repository }}
+      run: |
+        set -euo pipefail
+        environment=$(mktemp -d "${RUNNER_TEMP:?}/minigraph-guard.XXXXXX")
+        cleanup() {
+            python3 -I -c 'import shutil, sys; shutil.rmtree(sys.argv[1])' "$environment"
+        }
+        trap cleanup EXIT
+        python3 -I -m venv "$environment"
+        "$environment/bin/python" -I -m pip install --disable-pip-version-check \
+            -r "$CHECKER_ROOT/scripts/requirements-minigraph-freeze.txt"
+        "$environment/bin/python" -I "$CHECKER_ROOT/scripts/check_minigraph_repository.py" \
+            --repository "$SCAN_REPO" \
+            --event-path "${GITHUB_EVENT_PATH:?}" \
+            --event-name "${GITHUB_EVENT_NAME:?}"
