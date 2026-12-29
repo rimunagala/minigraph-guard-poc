@@ -1,0 +1,20 @@
+name: Minigraph guard demonstration
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+    branches: [master]
+permissions:
+  contents: read
+jobs:
+  minigraph-freeze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      MINIGRAPH_GUIDE_URL: https://github.com/sonic-net/sonic-buildimage/blob/70fa0aaf64d4315c7f2cec5c0188e3119ab8a54a/.github/workflows/README.md#minigraph-retirement-gate
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: rimunagala/minigraph-guard-poc/.github/actions/minigraph-freeze@fb669de0fba3feeb9578316c93f3699a6be42b98
